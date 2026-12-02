@@ -1,6 +1,8 @@
 package com.mysite.sbb.question.controller;
 
 import com.mysite.sbb.answer.dto.AnswerDto;
+import com.mysite.sbb.member.entity.Member;
+import com.mysite.sbb.member.service.MemberService;
 import com.mysite.sbb.question.dto.QuestionDto;
 import com.mysite.sbb.question.entity.Question;
 import com.mysite.sbb.question.repository.QuestionRepository;
@@ -10,11 +12,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.security.Principal;
 import java.util.List;
 
 @Controller
@@ -25,6 +31,7 @@ public class QuestionController {
 
     //    @Autowired //자동 객체 생성
     private final QuestionService questionService;
+    private final MemberService memberService;
 
     @GetMapping("/list")
     //@ResponseBody //첫번 째 데이터 값 보내기
@@ -46,6 +53,7 @@ public class QuestionController {
         return "question/detail";
     }
 
+    @PreAuthorize("isAuthenticated()") // 로그인 한 사용자만 접근 가능
     @GetMapping("/create")
     public String createInputForm(QuestionDto questionDto){
         return "question/inputForm";
@@ -59,15 +67,71 @@ public class QuestionController {
 //        return "redirect:/question/list";
 //    }
 
+    @PreAuthorize("isAuthenticated()") // 로그인 한 사용자만 접근 가능
     @PostMapping("/create")
     public String createQuestion(@Valid QuestionDto questionDto,
-                                 BindingResult bindingResult){
+                                 BindingResult bindingResult,
+                                 Principal principal){  //현재 로그인 한 사용자
         log.info("=========> questionDto : {}", questionDto);
         if(bindingResult.hasErrors()){
             return "question/inputForm";
         }
 
-        questionService.createQuestion(questionDto);
+        Member member = memberService.getMember(principal.getName());
+
+        questionService.createQuestion(questionDto, member);
         return "redirect:/question/list";
     }
+
+    @PreAuthorize("isAuthenticated()") // 로그인 한 사용자만 접근 가능
+    @GetMapping("/modify/{id}")
+    public String modifyQuestion(@PathVariable("id") Long id,
+                                 QuestionDto questionDto,
+                                 Principal principal){
+        Question question = questionService.getQuestion(id);
+
+        if(!question.getAuthor().getUsername().equals(principal.getName())){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "수정 권한이 없습니다.");
+        }
+
+        questionDto.setSubject(question.getSubject());
+        questionDto.setContent(question.getContent());
+
+        return "question/inputForm";
+    }
+
+    @PreAuthorize("isAuthenticated()") // 로그인 한 사용자만 접근 가능
+    @PostMapping("/modify/{id}")
+    public String modifyQuestion(@PathVariable("id") Long id,
+                                 @Valid QuestionDto questionDto,
+                                 BindingResult bindingResult,
+                                 Principal principal){
+        if(bindingResult.hasErrors()){
+            return "question/inputForm";
+        }
+        Question question = questionService.getQuestion(id);
+        if(!question.getAuthor().getUsername().equals(principal.getName())){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "수정 권한이 없습니다.");
+        }
+
+        questionService.modifyQuestion(question, questionDto);
+
+        return "redirect:/question/" + id;
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("delete/{id}")
+    public String delete(@PathVariable("id") Long id,
+                         Principal principal){
+        Question question = questionService.getQuestion(id);
+
+        if(!question.getAuthor().getUsername().equals(principal.getName())){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"삭제 권한이 없습니다.");
+        }
+
+        questionService.delete(question);
+
+        return "redirect:/question/list";
+    }
+
 }

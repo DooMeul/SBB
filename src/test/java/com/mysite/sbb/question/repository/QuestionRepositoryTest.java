@@ -42,7 +42,6 @@ class QuestionRepositoryTest {
         Question q2 = Question.builder()
                 .content("스프링은 왜 어렵다고 하는거죠?")
                 .subject("스프링 부트도 어려운가요?")
-                .created(LocalDateTime.now())
                 .build();
         Question saved2 = questionRepository.save(q2);
         assertEquals(2,saved2.getId());
@@ -106,14 +105,14 @@ class QuestionRepositoryTest {
         assertEquals(1,questionRepository.count());
     }
 
-    @Test
-    void testLargeData(){
-        for(int i=1; i<=300; i++){
-            QuestionDto questionDto = QuestionDto.builder()
-                    .subject("테스트 데이터 입니다. ["+ i + "]")
-                    .content("내용 입니다. [" + i + "]")
-                    .build();
-            questionService.createQuestion(questionDto);
-        }
-    }
+//    @Test
+//    void testLargeData(){
+//        for(int i=1; i<=300; i++){
+//            QuestionDto questionDto = QuestionDto.builder()
+//                    .subject("테스트 데이터 입니다. ["+ i + "]")
+//                    .content("내용 입니다. [" + i + "]")
+//                    .build();
+//            questionService.createQuestion(questionDto, );
+//        }
+//    }
 }

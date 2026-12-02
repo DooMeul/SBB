@@ -1,9 +1,11 @@
 package com.mysite.sbb.question.service;
 
+import com.mysite.sbb.member.entity.Member;
 import com.mysite.sbb.question.dto.QuestionDto;
 import com.mysite.sbb.question.entity.Question;
 import com.mysite.sbb.question.repository.QuestionRepository;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -38,17 +40,26 @@ public class QuestionService {
         Question question = Question.builder()
                 .subject(subject)
                 .content(content)
-                .created(LocalDateTime.now())
                 .build();
         questionRepository.save(question);
     }
 
-    public void createQuestion(QuestionDto questionDto) {
+    public void createQuestion(QuestionDto questionDto, Member author) {
         Question question = Question.builder()
                 .subject(questionDto.getSubject())
                 .content(questionDto.getContent())
-                .created(LocalDateTime.now())
+                .author(author)
                 .build();
         questionRepository.save(question);
+    }
+
+    public void modifyQuestion(Question question, @Valid QuestionDto questionDto) {
+        question.setSubject(questionDto.getSubject());
+        question.setContent(questionDto.getContent());
+        questionRepository.save(question);
+    }
+
+    public void delete(Question question) {
+        questionRepository.delete(question);
     }
 }
